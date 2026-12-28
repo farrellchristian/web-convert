@@ -5,7 +5,8 @@
 @php
     $engine = $tool['engine'];
     $defaults = $tool['defaults'] ?? [];
-    $actionUrl = match ($engine) {
+    $staticMode = (bool) ($staticMode ?? false);
+    $actionUrl = $staticMode ? '#' : match ($engine) {
         'image' => route('convert.image'),
         'image-to-pdf' => route('convert.image-to-pdf'),
         'merge-pdf' => route('convert.merge-pdf'),
@@ -28,8 +29,8 @@
     $hasImageStudio = $engine === 'image';
     $hasWmImageStudio = $engine === 'watermark-image';
     $defaultStudioMode = $defaults['studio_mode'] ?? 'compare';
-    $needsPdfLib = in_array($engine, ['compress-pdf', 'organize-pdf', 'merge-pdf', 'split-pdf', 'rotate-pdf', 'watermark-pdf', 'sign-pdf'], true);
-    $needsJsZip = in_array($engine, ['split-pdf', 'pdf-to-image', 'watermark-image'], true);
+    $needsPdfLib = in_array($engine, ['image-to-pdf', 'compress-pdf', 'organize-pdf', 'merge-pdf', 'split-pdf', 'rotate-pdf', 'watermark-pdf', 'sign-pdf'], true);
+    $needsJsZip = in_array($engine, ['image', 'split-pdf', 'pdf-to-image', 'watermark-image'], true);
 
     $allSlugs = array_keys(\App\Support\ToolCatalog::all());
     $toolPos = array_search($tool['slug'], $allSlugs, true);
@@ -93,6 +94,7 @@
                 method="POST"
                 enctype="multipart/form-data"
                 data-engine="{{ $engine }}"
+                data-static-mode="{{ $staticMode ? '1' : '0' }}"
                 data-tool-slug="{{ $tool['slug'] }}"
                 data-tool-name="{{ $tool['name'] }}"
                 data-file-kind="{{ $fileKind }}"

@@ -29,6 +29,7 @@ class ConverterController extends Controller
         return view('home', [
             'groups' => ToolCatalog::grouped(),
             'totalTools' => count(ToolCatalog::all()),
+            'staticMode' => (bool) config('app.static_export', false),
         ]);
     }
 
@@ -39,12 +40,19 @@ class ConverterController extends Controller
 
         $categories = ToolCatalog::categories();
         $category = $categories[$tool['category']];
+        $staticMode = (bool) config('app.static_export', false);
+        $formats = $this->imageConverter->supportedOutputFormats();
+
+        if ($staticMode) {
+            $formats = array_intersect_key($formats, array_flip(['jpg', 'png', 'webp', 'bmp']));
+        }
 
         return view('tool', [
             'tool' => $tool,
             'category' => $category,
             'relatedTools' => ToolCatalog::related($slug, 4),
-            'formats' => $this->imageConverter->supportedOutputFormats(),
+            'formats' => $formats,
+            'staticMode' => $staticMode,
         ]);
     }
 

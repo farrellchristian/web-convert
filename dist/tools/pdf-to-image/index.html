@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="">
+    <title>PDF ke Gambar — WEBCONVERT</title>
+    <meta name="theme-color" content="#111113">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="icon" type="image/svg+xml" href="/icons/icon.svg">
+    <link rel="apple-touch-icon" href="/icons/icon-192.png">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <script src="/js/theme-init.js"></script>
+    <link rel="stylesheet" href="/css/converter.css">
+</head>
+<body>
+    <div class="paper-grain" aria-hidden="true"></div>
+
+    <header class="topbar">
+        <div class="frame topbar-inner">
+            <a href="/" class="brand" aria-label="WEBCONVERT Beranda">
+                <span class="brand-glyph" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none">
+                        <rect x="2" y="2" width="20" height="20" stroke="currentColor" stroke-width="1.8"/>
+                        <path d="M2 12H22M12 2V22" stroke="currentColor" stroke-width="1.2" opacity="0.28"/>
+                        <rect x="12" y="2" width="10" height="10" fill="var(--accent)"/>
+                    </svg>
+                </span>
+                <span class="brand-wordmark">WEBCONVERT</span>
+            </a>
+
+            <nav class="nav-menu" aria-label="Navigasi utama">
+                <a href="/" class="nav-item ">
+                    <span class="nav-idx">00</span> Indeks Tools
+                </a>
+                <a href="/tools/image-converter" class="nav-item ">
+                    <span class="nav-idx">01</span> Imaging
+                </a>
+                <a href="/tools/pdf-to-image" class="nav-item is-active">
+                    <span class="nav-idx">02</span> Konversi PDF
+                </a>
+                <a href="/tools/compress-pdf" class="nav-item ">
+                    <span class="nav-idx">03</span> Dokumen
+                </a>
+            </nav>
+
+            <div class="topbar-meta">
+                <button type="button" class="cmd-trigger" id="open-cmd-palette" aria-label="Buka pencarian cepat (Ctrl+K)" title="Lompat cepat antar tool (Ctrl+K)">
+                    <span class="cmd-trigger-slash">/</span>
+                    <span>CARI</span>
+                    <kbd>Ctrl K</kbd>
+                </button>
+                <button type="button" class="install-btn" id="pwa-install-btn" hidden>INSTALL APP</button>
+                <span class="status-chip" title="Privasi terjaga — berkas tidak disimpan permanen">
+                    <span class="status-led" aria-hidden="true"></span>
+                    <span>PRIVASI AMAN</span>
+                </span>
+                <button type="button" class="mode-switch" id="theme-toggle" aria-label="Ganti tema terang atau ruang gelap" title="Paper / Darkroom">
+                    <span class="mode-label-light">DARKROOM</span>
+                    <span class="mode-label-dark">PAPER</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="main-stage">
+            <section class="tool-banner">
+        <div class="frame">
+            <div class="tool-crumbs">
+                <a href="/" class="back-link">&larr; Semua Instrumen</a>
+                <span class="crumb-sep">/</span>
+                <span class="crumb-cat">KONVERSI PDF</span>
+                <span class="crumb-code">INSTRUMEN 08 / 19</span>
+            </div>
+
+            <div class="tool-header-grid reveal">
+                <div class="tool-header-main">
+                    <div class="tool-art-badge">
+                        <svg class="art-icon art-pdf-img" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+            <g class="part-doc">
+                <path d="M7 9H22L27 14V37H7V9Z" fill="var(--surface)" stroke="currentColor" stroke-width="1.5"/>
+                <path d="M22 9V14H27" stroke="currentColor" stroke-width="1.4"/>
+                <line x1="11" y1="20" x2="21" y2="20" stroke="currentColor" stroke-width="1.4" opacity="0.5"/>
+                <line x1="11" y1="24.5" x2="18" y2="24.5" stroke="currentColor" stroke-width="1.4" opacity="0.5"/>
+            </g>
+            <g class="part-frame">
+                <rect x="20" y="18" width="21" height="20" rx="1.5" fill="var(--surface)" stroke="currentColor" stroke-width="1.6"/>
+                <circle cx="26.5" cy="24.5" r="2.2" fill="var(--accent)"/>
+                <path d="M22 35.5L28 29.5L32.5 33.5L35.5 30.5L39.5 35.5" stroke="currentColor" stroke-width="1.4"/>
+            </g>
+        </svg>
+                            </div>
+                    <div>
+                        <h1 class="tool-title">PDF ke Gambar</h1>
+                        <p class="tool-desc">Pratinjau visual setiap halaman PDF, pilih halaman yang diinginkan, lalu ekspor menjadi PNG, JPG, atau WebP tajam.</p>
+                    </div>
+                </div>
+
+                <div class="tool-specs-mini">
+                    <div class="mini-spec">
+                        <span>BATAS FILE</span>
+                        <strong>1 File</strong>
+                    </div>
+                    <div class="mini-spec">
+                        <span>MODE</span>
+                        <strong>
+                                                            Pratinjau Visual
+                                                    </strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="workbench-band">
+        <div class="frame">
+            <form
+                id="tool-workspace"
+                class="workbench-frame reveal"
+                style="--delay: 80ms"
+                action="#"
+                method="POST"
+                enctype="multipart/form-data"
+                data-engine="pdf-to-image"
+                data-static-mode="1"
+                data-tool-slug="pdf-to-image"
+                data-tool-name="PDF ke Gambar"
+                data-file-kind="pdf"
+                data-min-files="1"
+                data-max-files="1"
+                data-reorderable="0"
+                data-visual-pages="1"
+                data-sign-studio="0"
+                data-image-studio="0"
+                data-wm-image-studio="0"
+                data-default-studio-mode="compare"
+                data-pdfjs-base="/vendor/pdfjs"
+                data-action-label="Ekspor ke Gambar"
+                data-loading-label="Merender halaman PDF..."
+                novalidate
+            >
+                <input
+                    type="file"
+                    id="ws-file-input"
+                    accept=".pdf,application/pdf"
+                                        hidden
+                >
+
+                
+                <div class="drafting-mat" id="ws-dropzone" tabindex="0" role="button" aria-label="Pilih File PDF">
+                    <span class="crop-mark cm-tl" aria-hidden="true"></span>
+                    <span class="crop-mark cm-tr" aria-hidden="true"></span>
+                    <span class="crop-mark cm-bl" aria-hidden="true"></span>
+                    <span class="crop-mark cm-br" aria-hidden="true"></span>
+
+                    <div class="drafting-center">
+                        <span class="drafting-kicker">DROP ZONE · PDF</span>
+
+                        <h2 class="drafting-heading">
+                            Tarik &amp; lepas file di sini,<br>
+                            atau <em class="serif-accent">pilih dari perangkat.</em>
+                        </h2>
+
+                        <div class="drafting-actions">
+                            <button type="button" class="btn-trigger" id="ws-browse-btn">
+                                <span>Pilih File PDF</span>
+                                <span class="btn-trigger-arrow" aria-hidden="true">&rarr;</span>
+                            </button>
+                                                    </div>
+
+                        <p class="drafting-spec">PDF 1.0 – 2.0 • Render resolusi tinggi (1× / 2× / 3×)</p>
+                    </div>
+                </div>
+
+                
+                <div class="studio-split studio-split-wide" id="ws-workbench" hidden>
+                    <div class="studio-canvas">
+                        <div class="studio-bar">
+                            <div>
+                                <span class="bar-label">MEJA PRATINJAU HALAMAN</span>
+                                <p class="bar-meta" id="ws-meta"></p>
+                            </div>
+                            <div class="bar-actions">
+                                <button type="button" class="btn-editorial btn-sm" id="ws-add-more-btn">
+                                    Ganti File
+                                </button>
+                                <button type="button" class="btn-ghost-rm" id="ws-clear-btn">Kosongkan</button>
+                            </div>
+                        </div>
+
+                        
+                        
+                        
+                        
+                        
+                        
+                        
+                        
+                        <ul class="queue-list queue-list-compact" id="ws-file-list" aria-live="polite"></ul>
+
+                        
+                        
+                        
+                                                    <div class="page-sheet-wrap" id="ws-page-sheet" hidden>
+                                <div class="page-sheet-toolbar">
+                                    <span class="sheet-progress" id="ws-sheet-status">Memuat halaman...</span>
+                                    <div class="sheet-actions">
+                                                                                    <button type="button" class="sheet-btn" data-sheet-action="select-all">Pilih Semua</button>
+                                            <button type="button" class="sheet-btn" data-sheet-action="select-odd">Ganjil</button>
+                                            <button type="button" class="sheet-btn" data-sheet-action="select-even">Genap</button>
+                                            <button type="button" class="sheet-btn" data-sheet-action="select-none">Hapus Pilihan</button>
+                                                                            </div>
+                                </div>
+
+                                <div class="page-grid" id="ws-page-grid" aria-live="polite"></div>
+                            </div>
+                        
+                        <div class="drop-strip">
+                            <span>Tarik file pengganti ke panel ini</span>
+                                                    </div>
+                    </div>
+
+                    <div class="studio-console">
+                        <div class="console-head">
+                            <span class="bar-label">PANEL PARAMETER</span>
+                            <span class="console-tag">PDF-TO-IMAGE</span>
+                        </div>
+
+                                                    <div class="ctrl-group">
+                                <label class="ctrl-label">FORMAT GAMBAR</label>
+                                <div class="seg-grid">
+                                    <label class="seg-opt">
+                                        <input type="radio" name="img_format" value="png" checked>
+                                        <span>.PNG</span>
+                                    </label>
+                                    <label class="seg-opt">
+                                        <input type="radio" name="img_format" value="jpg">
+                                        <span>.JPG</span>
+                                    </label>
+                                    <label class="seg-opt">
+                                        <input type="radio" name="img_format" value="webp">
+                                        <span>.WEBP</span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="ctrl-group">
+                                <label class="ctrl-label">RESOLUSI RENDER (DPI)</label>
+                                <div class="seg-grid">
+                                    <label class="seg-opt">
+                                        <input type="radio" name="render_scale" value="1">
+                                        <span>72 DPI</span>
+                                    </label>
+                                    <label class="seg-opt">
+                                        <input type="radio" name="render_scale" value="2" checked>
+                                        <span>144 DPI</span>
+                                    </label>
+                                    <label class="seg-opt">
+                                        <input type="radio" name="render_scale" value="3">
+                                        <span>216 HD</span>
+                                    </label>
+                                </div>
+                                <p class="ctrl-hint">144 DPI cocok untuk presentasi/web; 216 HD sangat tajam untuk cetak.</p>
+                            </div>
+
+                            <div class="ctrl-group" id="field-p2i-quality">
+                                <div class="ctrl-row">
+                                    <label class="ctrl-label" for="p2i-quality">KUALITAS (JPG / WEBP)</label>
+                                    <span class="ctrl-readout" id="p2i-quality-value">92%</span>
+                                </div>
+                                <input type="range" id="p2i-quality" name="img_quality" min="60" max="100" value="92" class="studio-slider" disabled>
+                                <p class="ctrl-hint" id="p2i-quality-hint">Format PNG bersifat lossless (kualitas penuh otomatis).</p>
+                            </div>
+
+                            <div class="ctrl-group">
+                                <label class="ctrl-label" for="p2i-ranges">HALAMAN TERPILIH</label>
+                                <input type="text" id="p2i-ranges" name="ranges" placeholder="Semua halaman (atau klik thumbnail)" class="studio-input">
+                                <p class="ctrl-hint">Klik kartu halaman di sebelah kiri, atau ketik manual seperti <code>1-3, 5</code>.</p>
+                            </div>
+
+                            <div class="ctrl-group">
+                                <label class="ctrl-label" for="p2i-output-name">NAMA FILE HASIL (OPSIONAL)</label>
+                                <input type="text" id="p2i-output-name" name="output_name" maxlength="80" placeholder="halaman-pdf" class="studio-input">
+                            </div>
+
+                            <p class="console-footnote">1 halaman &rarr; langsung gambar &middot; &gt;1 halaman &rarr; arsip <code>.zip</code></p>
+                        
+                        <button type="submit" class="btn-execute" id="ws-submit-btn" disabled>
+                            <span class="exec-spinner" aria-hidden="true"></span>
+                            <span class="btn-label">Ekspor ke Gambar</span>
+                            <span class="exec-arrow" aria-hidden="true">&rarr;</span>
+                        </button>
+
+                        <div class="result-panel" id="ws-status" hidden></div>
+                    </div>
+                </div>
+
+                <div class="result-panel result-panel-float" id="ws-empty-status" hidden></div>
+            </form>
+        </div>
+    </section>
+
+    
+    <section class="process-band">
+        <div class="frame">
+            <div class="process-grid">
+                <div class="process-intro">
+                    <span class="chapter-num">[ PROSEDUR ]</span>
+                    <h2>Alur kerja tiga langkah.</h2>
+                </div>
+                <div class="process-steps">
+                                            <div class="proc-item">
+                            <span class="proc-num">01</span>
+                            <h3>Unggah PDF</h3>
+                            <p>Masukkan dokumen PDF; setiap halaman langsung tampil sebagai thumbnail visual.</p>
+                        </div>
+                                            <div class="proc-item">
+                            <span class="proc-num">02</span>
+                            <h3>Pilih Halaman &amp; DPI</h3>
+                            <p>Klik halaman yang ingin diekspor, lalu atur format (PNG/JPG/WebP) dan ketajaman.</p>
+                        </div>
+                                            <div class="proc-item">
+                            <span class="proc-num">03</span>
+                            <h3>Unduh Gambar / ZIP</h3>
+                            <p>1 halaman langsung terunduh sebagai gambar; banyak halaman otomatis dikemas ZIP.</p>
+                        </div>
+                                    </div>
+            </div>
+        </div>
+    </section>
+
+    
+    <section class="related-band">
+        <div class="frame">
+            <div class="related-bar">
+                <h2>Instrumen Lainnya</h2>
+                <a href="/" class="related-all">Lihat seluruh indeks &rarr;</a>
+            </div>
+            <div class="matrix-grid matrix-4" data-spotlight-grid>
+                                    <a href="/tools/image-converter" class="matrix-cell">
+                        <div class="cell-head">
+                            <span class="cell-num">01</span>
+                            <span class="cell-arrow" aria-hidden="true">&#8599;</span>
+                        </div>
+                        <div class="cell-art">
+                            <svg class="art-icon art-convert" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+            <rect class="part-back" x="7" y="13" width="22" height="22" rx="2" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 2.5"/>
+            <rect class="part-front" x="19" y="11" width="22" height="22" rx="2" fill="var(--surface)" stroke="currentColor" stroke-width="1.6"/>
+            <circle class="part-accent" cx="26.5" cy="18.5" r="2.6" fill="var(--accent)"/>
+            <path class="part-front" d="M21 30.5L27.5 24L32 28.5L35 25.5L39.5 30.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="square"/>
+        </svg>
+                                </div>
+                        <div class="cell-body">
+                            <h3 class="cell-title">Image Converter</h3>
+                            <p class="cell-desc">Konversi antar JPG, PNG, WebP, AVIF, GIF &amp; BMP. Mendukung batch ZIP.</p>
+                        </div>
+                    </a>
+                                    <a href="/tools/png-to-jpg" class="matrix-cell">
+                        <div class="cell-head">
+                            <span class="cell-num">02</span>
+                            <span class="cell-arrow" aria-hidden="true">&#8599;</span>
+                        </div>
+                        <div class="cell-art">
+                            <svg class="art-icon art-morph" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+            <g class="part-left">
+                <rect x="6" y="12" width="16" height="24" rx="1.5" stroke="currentColor" stroke-width="1.5"/>
+                <rect x="8.5" y="14.5" width="4" height="4" fill="currentColor" opacity="0.22"/>
+                <rect x="12.5" y="18.5" width="4" height="4" fill="currentColor" opacity="0.22"/>
+                <rect x="8.5" y="22.5" width="4" height="4" fill="currentColor" opacity="0.22"/>
+                <rect x="12.5" y="26.5" width="4" height="4" fill="currentColor" opacity="0.22"/>
+            </g>
+            <path class="part-arrow" d="M24.5 24H30.5M28 21L31 24L28 27" stroke="var(--accent)" stroke-width="1.7" stroke-linecap="square"/>
+            <g class="part-right">
+                <rect x="33" y="12" width="9" height="24" rx="1.5" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-width="1.5"/>
+                <line x1="35.5" y1="18" x2="39.5" y2="18" stroke="currentColor" stroke-width="1.5"/>
+                <line x1="35.5" y1="22" x2="39.5" y2="22" stroke="currentColor" stroke-width="1.5"/>
+            </g>
+        </svg>
+                                </div>
+                        <div class="cell-body">
+                            <h3 class="cell-title">PNG ke JPG</h3>
+                            <p class="cell-desc">Ubah PNG transparan menjadi JPG lebih ringan dengan warna latar custom.</p>
+                        </div>
+                    </a>
+                                    <a href="/tools/jpg-to-png" class="matrix-cell">
+                        <div class="cell-head">
+                            <span class="cell-num">03</span>
+                            <span class="cell-arrow" aria-hidden="true">&#8599;</span>
+                        </div>
+                        <div class="cell-art">
+                            <svg class="art-icon art-morph" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+            <g class="part-left">
+                <rect x="6" y="12" width="14" height="24" rx="1.5" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-width="1.5"/>
+                <circle cx="13" cy="20" r="2.2" fill="currentColor"/>
+                <path d="M8 31L12.5 26L18 31" stroke="currentColor" stroke-width="1.4"/>
+            </g>
+            <path class="part-arrow" d="M22.5 24H28.5M26 21L29 24L26 27" stroke="var(--accent)" stroke-width="1.7" stroke-linecap="square"/>
+            <g class="part-right">
+                <rect x="31" y="12" width="11" height="24" rx="1.5" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2.5 2"/>
+                <circle cx="36.5" cy="24" r="3" stroke="var(--accent)" stroke-width="1.5"/>
+            </g>
+        </svg>
+                                </div>
+                        <div class="cell-body">
+                            <h3 class="cell-title">JPG ke PNG</h3>
+                            <p class="cell-desc">Ubah foto JPG menjadi format PNG lossless yang tajam untuk desain.</p>
+                        </div>
+                    </a>
+                                    <a href="/tools/image-to-webp" class="matrix-cell">
+                        <div class="cell-head">
+                            <span class="cell-num">04</span>
+                            <span class="cell-arrow" aria-hidden="true">&#8599;</span>
+                        </div>
+                        <div class="cell-art">
+                            <svg class="art-icon art-compress" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+            <rect class="part-outer" x="8" y="8" width="32" height="32" rx="2" stroke="currentColor" stroke-width="1.3" stroke-dasharray="3 3" opacity="0.5"/>
+            <rect class="part-inner" x="15" y="15" width="18" height="18" rx="1.5" fill="var(--surface)" stroke="currentColor" stroke-width="1.7"/>
+            <path class="part-accent" d="M24 19L29 24L24 29L19 24L24 19Z" fill="var(--accent)"/>
+            <path class="part-pin-tl" d="M10 10L14.5 14.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="square"/>
+            <path class="part-pin-br" d="M38 38L33.5 33.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="square"/>
+        </svg>
+                                </div>
+                        <div class="cell-body">
+                            <h3 class="cell-title">Image ke WebP</h3>
+                            <p class="cell-desc">Kompres gambar ke format WebP modern hingga 70% lebih kecil untuk web.</p>
+                        </div>
+                    </a>
+                            </div>
+        </div>
+    </section>
+    </main>
+
+    <footer class="colophon">
+        <div class="frame colophon-grid">
+            <div class="colophon-lead">
+                <div class="colophon-mark">WEBCONVERT STUDIO</div>
+                <p>Instrumen web untuk konversi gambar &amp; penyusunan dokumen PDF. Gratis tanpa akun, tanpa watermark, dan berkas tidak pernah disimpan permanen.</p>
+            </div>
+
+            <div class="colophon-specs">
+                <div class="spec-row"><span>PRIVASI</span><strong>Berkas Tidak Disimpan</strong></div>
+                <div class="spec-row"><span>AKSES</span><strong>100% Gratis · Tanpa Akun</strong></div>
+                <div class="spec-row"><span>DUKUNGAN</span><strong>Gambar &amp; PDF 1.0 &ndash; 2.0</strong></div>
+            </div>
+
+            <div class="colophon-links">
+                <a href="/tools/image-converter">Image Converter ↗</a>
+                <a href="/tools/pdf-to-image">PDF ke Gambar ↗</a>
+                <a href="/tools/compress-pdf">Compress PDF ↗</a>
+                <a href="/tools/sign-pdf">Tanda Tangan PDF ↗</a>
+                <a href="/tools/watermark-pdf">Watermark PDF ↗</a>
+            </div>
+        </div>
+    </footer>
+
+    
+    <div class="cmd-modal" id="cmd-palette" role="dialog" aria-modal="true" aria-label="Command Palette" hidden>
+        <div class="cmd-backdrop" data-cmd-close></div>
+        <div class="cmd-dialog">
+            <div class="cmd-head">
+                <span class="cmd-prompt" aria-hidden="true">&gt;</span>
+                <input type="search" id="cmd-palette-input" class="cmd-dialog-input" placeholder="Ketik nama tool... (mis. Compress, Watermark, Crop, WebP, Merge)" autocomplete="off">
+                <button type="button" class="cmd-esc" data-cmd-close>ESC</button>
+            </div>
+            <ul class="cmd-list" id="cmd-palette-list" role="listbox"></ul>
+            <div class="cmd-foot">
+                <span><kbd>&uarr;</kbd> <kbd>&darr;</kbd> pilih</span>
+                <span><kbd>Enter</kbd> buka</span>
+                <span><kbd>Esc</kbd> tutup</span>
+            </div>
+        </div>
+    </div>
+
+    <script type="application/json" id="wc-tool-index">[{"num":"01","slug":"image-converter","name":"Image Converter","desc":"Konversi antar JPG, PNG, WebP, AVIF, GIF \u0026 BMP. Mendukung batch ZIP.","category":"Konversi \u0026 Optimasi Gambar","url":"\/tools\/image-converter"},{"num":"02","slug":"png-to-jpg","name":"PNG ke JPG","desc":"Ubah PNG transparan menjadi JPG lebih ringan dengan warna latar custom.","category":"Konversi \u0026 Optimasi Gambar","url":"\/tools\/png-to-jpg"},{"num":"03","slug":"jpg-to-png","name":"JPG ke PNG","desc":"Ubah foto JPG menjadi format PNG lossless yang tajam untuk desain.","category":"Konversi \u0026 Optimasi Gambar","url":"\/tools\/jpg-to-png"},{"num":"04","slug":"image-to-webp","name":"Image ke WebP","desc":"Kompres gambar ke format WebP modern hingga 70% lebih kecil untuk web.","category":"Konversi \u0026 Optimasi Gambar","url":"\/tools\/image-to-webp"},{"num":"05","slug":"compress-resize","name":"Kompres \u0026 Resize","desc":"Perkecil ukuran file \u0026 bandingkan ketajaman Asli vs Hasil secara live ala Squoosh.","category":"Konversi \u0026 Optimasi Gambar","url":"\/tools\/compress-resize"},{"num":"06","slug":"crop-image","name":"Crop \u0026 Putar Gambar","desc":"Potong rasio bebas, 1:1, 16:9, 4:5, atau pas foto 3\u00d74 \u0026 4\u00d76 plus putar\/flip visual.","category":"Konversi \u0026 Optimasi Gambar","url":"\/tools\/crop-image"},{"num":"07","slug":"watermark-image","name":"Watermark Gambar \u0026 KTP","desc":"Stempel teks miring berulang anti-crop (ala KTP) atau logo PNG pada PNG, JPG, JPEG \u0026 WebP.","category":"Konversi \u0026 Optimasi Gambar","url":"\/tools\/watermark-image"},{"num":"08","slug":"pdf-to-image","name":"PDF ke Gambar","desc":"Render halaman PDF menjadi PNG, JPG, atau WebP resolusi HD (hingga 216 DPI).","category":"Konversi PDF","url":"\/tools\/pdf-to-image"},{"num":"09","slug":"pdf-to-text","name":"PDF ke Teks","desc":"Ekstrak teks dari dokumen PDF per halaman \u2014 langsung salin 1-klik atau unduh .TXT \/ .MD.","category":"Konversi PDF","url":"\/tools\/pdf-to-text"},{"num":"10","slug":"images-to-pdf","name":"Images ke PDF","desc":"Gabungkan banyak gambar (PNG, JPG, WebP, AVIF) menjadi 1 dokumen PDF.","category":"Konversi PDF","url":"\/tools\/images-to-pdf"},{"num":"11","slug":"jpg-to-pdf","name":"JPG ke PDF","desc":"Ubah foto atau dokumen scan JPG menjadi file PDF dalam hitungan detik.","category":"Konversi PDF","url":"\/tools\/jpg-to-pdf"},{"num":"12","slug":"png-to-pdf","name":"PNG ke PDF","desc":"Konversi tangkapan layar \u0026 desain PNG menjadi dokumen PDF bersih.","category":"Konversi PDF","url":"\/tools\/png-to-pdf"},{"num":"13","slug":"compress-pdf","name":"Compress PDF","desc":"Perkecil ukuran PDF secara drastis atau tembak target ukuran (mis. \u2264 500 KB \/ 1 MB).","category":"Kelola \u0026 Edit PDF","url":"\/tools\/compress-pdf"},{"num":"14","slug":"organize-pdf","name":"Atur Halaman PDF","desc":"Susun ulang urutan, putar per halaman, duplikat, atau hapus halaman PDF secara visual.","category":"Kelola \u0026 Edit PDF","url":"\/tools\/organize-pdf"},{"num":"15","slug":"merge-pdf","name":"Merge PDF","desc":"Satukan beberapa dokumen PDF menjadi satu file utuh sesuai urutan.","category":"Kelola \u0026 Edit PDF","url":"\/tools\/merge-pdf"},{"num":"16","slug":"split-pdf","name":"Split \u0026 Ekstrak PDF","desc":"Klik langsung thumbnail halaman atau ketik rentang (1-3, 5) untuk ekstrak \/ pecah ke ZIP.","category":"Kelola \u0026 Edit PDF","url":"\/tools\/split-pdf"},{"num":"17","slug":"rotate-pdf","name":"Rotate PDF","desc":"Putar halaman PDF miring 90\u00b0, 180\u00b0, atau 270\u00b0 dengan preview orientasi langsung.","category":"Kelola \u0026 Edit PDF","url":"\/tools\/rotate-pdf"},{"num":"18","slug":"watermark-pdf","name":"Watermark \u0026 Nomor Halaman","desc":"Tempel teks watermark (diagonal \/ ubin anti-crop) \u0026 penomoran halaman otomatis pada PDF.","category":"Kelola \u0026 Edit PDF","url":"\/tools\/watermark-pdf"},{"num":"19","slug":"sign-pdf","name":"Tanda Tangan PDF","desc":"Gambar tanda tangan langsung atau unggah PNG (hapus latar putih otomatis), lalu seret ke halaman PDF.","category":"Kelola \u0026 Edit PDF","url":"\/tools\/sign-pdf"}]</script>
+
+                    <script src="/vendor/jszip.min.js"></script>
+        <script src="/js/converter.js"></script>
+</body>
+</html>

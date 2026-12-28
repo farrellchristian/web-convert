@@ -617,4 +617,63 @@ JS;
             @unlink($tmp);
         }
     }
+
+    public function test_static_site_export_generates_all_pages_without_local_urls_or_server_leaks(): void
+    {
+        $relDir = 'storage/framework/testing/static-export-test';
+        $absDir = base_path($relDir);
+
+        try {
+            $this->artisan('app:export-static', ['--output' => $relDir])
+                ->assertSuccessful();
+
+            $this->assertFileExists($absDir.'/index.html');
+            $this->assertFileExists($absDir.'/404.html');
+            $this->assertFileExists($absDir.'/_headers');
+            $this->assertFileExists($absDir.'/manifest.webmanifest');
+            $this->assertFileExists($absDir.'/sw.js');
+            $this->assertFileExists($absDir.'/js/converter.js');
+            $this->assertFileExists($absDir.'/js/theme-init.js');
+            $this->assertFileExists($absDir.'/vendor/pdf-lib.min.js');
+            $this->assertFileExists($absDir.'/vendor/jszip.min.js');
+            $this->assertFileDoesNotExist($absDir.'/index.php');
+            $this->assertFileDoesNotExist($absDir.'/.htaccess');
+
+            $headersContent = (string) file_get_contents($absDir.'/_headers');
+            $this->assertStringContainsString("script-src 'self' 'wasm-unsafe-eval'", $headersContent);
+            $this->assertStringContainsString('X-Frame-Options: DENY', $headersContent);
+            $this->assertStringContainsString('X-Content-Type-Options: nosniff', $headersContent);
+
+            $homeHtml = (string) file_get_contents($absDir.'/index.html');
+            $this->assertStringNotContainsString('__STATIC_ROOT__', $homeHtml);
+            $this->assertStringNotContainsString('web-convert.test', $homeHtml);
+            $this->assertStringNotContainsString('http://localhost', $homeHtml);
+            $this->assertStringContainsString('href="/css/converter.css"', $homeHtml);
+            $this->assertStringContainsString('href="/tools/image-converter"', $homeHtml);
+
+            foreach (array_keys(ToolCatalog::all()) as $slug) {
+                $toolFile = $absDir.'/tools/'.$slug.'/index.html';
+                $this->assertFileExists($toolFile);
+                $toolHtml = (string) file_get_contents($toolFile);
+                $this->assertStringContainsString('data-static-mode="1"', $toolHtml);
+                $this->assertStringNotContainsString('__STATIC_ROOT__', $toolHtml);
+                $this->assertStringNotContainsString('web-convert.test', $toolHtml);
+                $this->assertStringNotContainsStringIgnoringCase('Laragon', $toolHtml);
+                $this->assertStringNotContainsStringIgnoringCase('Laravel', $toolHtml);
+            }
+
+            // Image Converter static page memakai JSZip & 4 format browser (JPG, PNG, WebP, BMP)
+            $imgHtml = (string) file_get_contents($absDir.'/tools/image-converter/index.html');
+            $this->assertStringContainsString('/vendor/jszip.min.js', $imgHtml);
+            $this->assertStringContainsString('value="webp"', $imgHtml);
+            $this->assertStringContainsString('value="bmp"', $imgHtml);
+            $this->assertStringNotContainsString('value="avif"', $imgHtml);
+
+            // Images ke PDF static page memuat pdf-lib untuk pemrosesan penuh di browser
+            $img2PdfHtml = (string) file_get_contents($absDir.'/tools/images-to-pdf/index.html');
+            $this->assertStringContainsString('/vendor/pdf-lib.min.js', $img2PdfHtml);
+        } finally {
+            app(\Illuminate\Filesystem\Filesystem::class)->deleteDirectory($absDir);
+        }
+    }
 }

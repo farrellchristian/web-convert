@@ -394,6 +394,7 @@
     if (!workspace) return;
 
     const engine = workspace.dataset.engine;
+    const isStaticMode = workspace.dataset.staticMode === '1';
     const toolSlug = workspace.dataset.toolSlug || '';
     const toolName = workspace.dataset.toolName || '';
     const fileKind = workspace.dataset.fileKind;
@@ -2661,7 +2662,7 @@
 
         // 2. Render AFTER
         const [outW, outH] = computeTargetResize(sw, sh);
-        const canEncodeInBrowser = ['jpg', 'webp', 'png'].includes(format);
+        const canEncodeInBrowser = ['jpg', 'webp', 'png', 'bmp'].includes(format);
 
         if (studioDeltaPill && imgState.mode === 'compare') {
             studioDeltaPill.className = 'telemetry-pill';
@@ -2676,7 +2677,7 @@
             outCanvas.width = outW;
             outCanvas.height = outH;
             const octx = outCanvas.getContext('2d');
-            if (format === 'jpg') {
+            if (format === 'jpg' || format === 'bmp') {
                 octx.fillStyle = bgColor;
                 octx.fillRect(0, 0, outW, outH);
             }
@@ -2684,17 +2685,16 @@
             octx.imageSmoothingQuality = 'high';
             octx.drawImage(beforeCanvas, 0, 0, outW, outH);
 
-            const mimeMap = { jpg: 'image/jpeg', webp: 'image/webp', png: 'image/png' };
-            const candidate = await canvasToBlob(outCanvas, mimeMap[format], quality / 100);
+            const candidate = await encodeCanvasForImageFormat(outCanvas, format, quality);
             if (runId !== imgState.previewRunId) return;
 
-            if (candidate.type === mimeMap[format]) {
+            if (candidate) {
                 afterBlob = candidate;
             }
         }
 
-        // Untuk AVIF / GIF / BMP (atau jika browser tak mendukung encode formatnya), ambil preview dari server
-        if (!afterBlob) {
+        // Untuk AVIF / GIF (pada mode server) jika browser tidak mendukung encode formatnya, ambil preview dari server
+        if (!afterBlob && !isStaticMode) {
             usedServer = true;
             const controller = new AbortController();
             imgState.previewAbort = controller;
@@ -3552,6 +3552,282 @@
                 mime,
                 quality
             );
+        });
+    }
+
+    function canvasToBmpBlob(canvas) {
+        const w = canvas.width;
+        const h = canvas.height;
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        const rgba = ctx.getImageData(0, 0, w, h).data;
+        const rowStride = (w * 3 + 3) & ~3;
+        const pixelBytes = rowStride * h;
+        const fileSize = 54 + pixelBytes;
+        const buf = new ArrayBuffer(fileSize);
+        const view = new DataView(buf);
+        const out = new Uint8Array(buf);
+
+        // BITMAPFILEHEADER (14 bytes)
+        view.setUint8(0, 0x42); // 'B'
+        view.setUint8(1, 0x4D); // 'M'
+        view.setUint32(2, fileSize, true);
+        view.setUint32(10, 54, true);
+
+        // BITMAPINFOHEADER (40 bytes)
+        view.setUint32(14, 40, true);
+        view.setInt32(18, w, true);
+        view.setInt32(22, h, true);
+        view.setUint16(26, 1, true);
+        view.setUint16(28, 24, true);
+        view.setUint32(34, pixelBytes, true);
+        view.setInt32(38, 2835, true);
+        view.setInt32(42, 2835, true);
+
+        // Bottom-up BGR rows
+        for (let y = 0; y < h; y++) {
+            const srcRow = (h - 1 - y) * w * 4;
+            let dstOffset = 54 + y * rowStride;
+            for (let x = 0; x < w; x++) {
+                const s = srcRow + x * 4;
+                out[dstOffset++] = rgba[s + 2]; // B
+                out[dstOffset++] = rgba[s + 1]; // G
+                out[dstOffset++] = rgba[s];     // R
+            }
+        }
+
+        return new Blob([buf], { type: 'image/bmp' });
+    }
+
+    async function encodeCanvasForImageFormat(canvas, format, qualityPct) {
+        if (format === 'bmp') {
+            return canvasToBmpBlob(canvas);
+        }
+        const mimeMap = { jpg: 'image/jpeg', webp: 'image/webp', png: 'image/png' };
+        const mime = mimeMap[format];
+        if (!mime) return null;
+        const blob = await canvasToBlob(canvas, mime, Math.max(0.1, Math.min(1, qualityPct / 100)));
+        return blob && blob.type === mime ? blob : null;
+    }
+
+    function transformImageToCanvas(srcImg, rotate, flipH, flipV) {
+        const swap = rotate === 90 || rotate === 270;
+        const w = swap ? srcImg.naturalHeight : srcImg.naturalWidth;
+        const h = swap ? srcImg.naturalWidth : srcImg.naturalHeight;
+
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, w);
+        canvas.height = Math.max(1, h);
+        const ctx = canvas.getContext('2d');
+
+        ctx.save();
+        ctx.translate(canvas.width / 2, canvas.height / 2);
+        ctx.scale(flipH ? -1 : 1, flipV ? -1 : 1);
+        if (rotate !== 0) {
+            ctx.rotate((rotate * Math.PI) / 180);
+        }
+        ctx.drawImage(srcImg, -srcImg.naturalWidth / 2, -srcImg.naturalHeight / 2);
+        ctx.restore();
+
+        return canvas;
+    }
+
+    async function processImagesInBrowser() {
+        const format = workspace.querySelector('input[name="format"]:checked')?.value || 'webp';
+        const quality = Number(document.getElementById('img-quality')?.value || 85);
+        const bgColor = document.getElementById('img-bg-color')?.value || '#FFFFFF';
+
+        const supportedStatic = ['jpg', 'png', 'webp', 'bmp'];
+        if (!supportedStatic.includes(format)) {
+            throw new Error(`Format .${format.toUpperCase()} tidak tersedia pada mode ini. Pilih JPG, PNG, WebP, atau BMP.`);
+        }
+
+        const convertSingle = async (item, allowCrop) => {
+            const img = await loadImageFromBlobUrl(item.previewUrl);
+            const transformed = transformImageToCanvas(img, imgState.rotate, imgState.flipH, imgState.flipV);
+
+            const applyCrop = allowCrop && isCropActive();
+            const c = applyCrop ? imgState.crop : { x: 0, y: 0, w: 1, h: 1 };
+            const sx = Math.round(c.x * transformed.width);
+            const sy = Math.round(c.y * transformed.height);
+            const sw = Math.max(1, Math.min(transformed.width - sx, Math.round(c.w * transformed.width)));
+            const sh = Math.max(1, Math.min(transformed.height - sy, Math.round(c.h * transformed.height)));
+
+            const [outW, outH] = computeTargetResize(sw, sh);
+            const outCanvas = document.createElement('canvas');
+            outCanvas.width = outW;
+            outCanvas.height = outH;
+            const octx = outCanvas.getContext('2d');
+
+            if (format === 'jpg' || format === 'bmp') {
+                octx.fillStyle = bgColor;
+                octx.fillRect(0, 0, outW, outH);
+            }
+            octx.imageSmoothingEnabled = true;
+            octx.imageSmoothingQuality = 'high';
+            octx.drawImage(transformed, sx, sy, sw, sh, 0, 0, outW, outH);
+
+            const blob = await encodeCanvasForImageFormat(outCanvas, format, quality);
+            if (!blob) {
+                throw new Error(`Browser tidak mendukung penyimpanan format .${format.toUpperCase()}. Coba format PNG atau JPG.`);
+            }
+            return { blob, width: outW, height: outH };
+        };
+
+        if (queue.length === 1) {
+            const item = queue[0];
+            setLoading(true, 'Mengonversi gambar...');
+            const { blob, width, height } = await convertSingle(item, true);
+            const baseName = sanitizeBaseName(item.file.name, 'image');
+            const filename = `${baseName}.${format}`;
+            const url = triggerDownload(blob, filename);
+
+            const origSize = item.file.size;
+            const outSize = blob.size;
+            const diffPct = origSize > 0 ? Math.round(((origSize - outSize) / origSize) * 100) : 0;
+            const delta = diffPct > 0 ? `hemat ${diffPct}%` : diffPct < 0 ? `+${Math.abs(diffPct)}%` : 'ukuran sama';
+
+            showStatus('success', `1 gambar selesai dikonversi (${width} × ${height} px · ${delta}).`, {
+                download: { url, filename },
+                savings: { origSize, outSize },
+            });
+            return;
+        }
+
+        if (!window.JSZip) {
+            throw new Error('Komponen pengemas arsip belum siap. Muat ulang halaman lalu coba lagi.');
+        }
+
+        const zip = new window.JSZip();
+        const used = new Map();
+        let origTotal = 0;
+
+        for (let i = 0; i < queue.length; i++) {
+            const item = queue[i];
+            origTotal += item.file.size;
+            setLoading(true, `Mengonversi gambar ${i + 1} / ${queue.length}...`);
+            const { blob } = await convertSingle(item, false);
+            const base = sanitizeBaseName(item.file.name, `image-${i + 1}`);
+            const key = base.toLowerCase();
+            const count = (used.get(key) || 0) + 1;
+            used.set(key, count);
+            const entryName = count === 1 ? `${base}.${format}` : `${base}-${count}.${format}`;
+            zip.file(entryName, blob);
+        }
+
+        setLoading(true, 'Mengemas arsip ZIP...');
+        const zipBlob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
+        const filename = `converted-images-${format}.zip`;
+        const url = triggerDownload(zipBlob, filename);
+
+        const diffPct = origTotal > 0 ? Math.round(((origTotal - zipBlob.size) / origTotal) * 100) : 0;
+        const delta = diffPct > 0 ? `hemat ${diffPct}%` : diffPct < 0 ? `+${Math.abs(diffPct)}%` : 'ukuran sama';
+
+        showStatus('success', `${queue.length} gambar selesai dikonversi (${delta}).`, {
+            download: { url, filename },
+            savings: { origSize: origTotal, outSize: zipBlob.size },
+        });
+    }
+
+    async function processImageToPdfInBrowser() {
+        const { PDFDocument } = window.PDFLib;
+        const MM_TO_PT = 72 / 25.4;
+        const PAGE_SIZES_MM = {
+            a4: [210.0, 297.0],
+            letter: [215.9, 279.4],
+            legal: [215.9, 355.6],
+            f4: [215.0, 330.0],
+        };
+        const MARGINS_MM = { none: 0.0, small: 8.0, normal: 15.0 };
+
+        const pageSize = (document.getElementById('pdf-page-size')?.value || 'a4').toLowerCase();
+        const orientation = (document.getElementById('pdf-orientation')?.value || 'auto').toLowerCase();
+        const marginMode = (document.getElementById('pdf-margin')?.value || 'small').toLowerCase();
+        const quality = Math.max(60, Math.min(100, Number(document.getElementById('pdf-quality')?.value || 88))) / 100;
+        const outputInput = workspace.querySelector('input[name="output_name"]')?.value?.trim();
+        const baseName = sanitizeBaseName(outputInput || 'images-to-pdf', 'images-to-pdf');
+
+        const marginMm = MARGINS_MM[marginMode] ?? MARGINS_MM.small;
+        const pdfDoc = await PDFDocument.create();
+        pdfDoc.setCreator('WebConvert');
+        pdfDoc.setProducer('WebConvert');
+        pdfDoc.setTitle(baseName);
+
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d', { alpha: false });
+
+        for (let i = 0; i < queue.length; i++) {
+            const item = queue[i];
+            setLoading(true, `Menyusun halaman ${i + 1} / ${queue.length}...`);
+
+            const img = await loadImageFromBlobUrl(item.previewUrl);
+            const maxDim = 3600;
+            const scaleDown = Math.min(1, maxDim / Math.max(1, img.naturalWidth, img.naturalHeight));
+            const imgW = Math.max(1, Math.round(img.naturalWidth * scaleDown));
+            const imgH = Math.max(1, Math.round(img.naturalHeight * scaleDown));
+
+            canvas.width = imgW;
+            canvas.height = imgH;
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, imgW, imgH);
+            ctx.drawImage(img, 0, 0, imgW, imgH);
+
+            const jpgBlob = await canvasToBlob(canvas, 'image/jpeg', quality);
+            const jpgBytes = await jpgBlob.arrayBuffer();
+            const embedded = await pdfDoc.embedJpg(jpgBytes);
+
+            if (pageSize === 'fit') {
+                let wMm = (imgW * 25.4) / 96.0;
+                let hMm = (imgH * 25.4) / 96.0;
+                if (Math.max(wMm, hMm) > 297.0) {
+                    const f = 297.0 / Math.max(wMm, hMm);
+                    wMm *= f;
+                    hMm *= f;
+                } else if (Math.max(wMm, hMm) < 30.0) {
+                    const f = 30.0 / Math.max(wMm, hMm);
+                    wMm *= f;
+                    hMm *= f;
+                }
+
+                const pageW = (wMm + marginMm * 2) * MM_TO_PT;
+                const pageH = (hMm + marginMm * 2) * MM_TO_PT;
+                const page = pdfDoc.addPage([pageW, pageH]);
+                const mPt = marginMm * MM_TO_PT;
+                page.drawImage(embedded, {
+                    x: mPt,
+                    y: mPt,
+                    width: wMm * MM_TO_PT,
+                    height: hMm * MM_TO_PT,
+                });
+            } else {
+                const [shortMm, longMm] = PAGE_SIZES_MM[pageSize] || PAGE_SIZES_MM.a4;
+                const isLandscape = orientation === 'l' || (orientation === 'auto' && imgW > imgH);
+                const pageW = (isLandscape ? longMm : shortMm) * MM_TO_PT;
+                const pageH = (isLandscape ? shortMm : longMm) * MM_TO_PT;
+                const mPt = marginMm * MM_TO_PT;
+                const availW = Math.max(20, pageW - mPt * 2);
+                const availH = Math.max(20, pageH - mPt * 2);
+                const fitScale = Math.min(availW / imgW, availH / imgH);
+                const drawW = imgW * fitScale;
+                const drawH = imgH * fitScale;
+
+                const page = pdfDoc.addPage([pageW, pageH]);
+                page.drawImage(embedded, {
+                    x: (pageW - drawW) / 2,
+                    y: (pageH - drawH) / 2,
+                    width: drawW,
+                    height: drawH,
+                });
+            }
+        }
+
+        setLoading(true, 'Menyimpan file PDF...');
+        const pdfBytes = await pdfDoc.save({ useObjectStreams: true });
+        const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+        const filename = `${baseName}.pdf`;
+        const url = triggerDownload(blob, filename);
+
+        showStatus('success', `Dokumen PDF siap (${queue.length} halaman · ${formatBytes(blob.size)}).`, {
+            download: { url, filename },
         });
     }
 
@@ -4558,6 +4834,15 @@
         setLoading(true);
 
         try {
+            if (engine === 'image' && isStaticMode) {
+                await processImagesInBrowser();
+                return;
+            }
+            if (engine === 'image-to-pdf' && isStaticMode && window.PDFLib?.PDFDocument) {
+                await processImageToPdfInBrowser();
+                return;
+            }
+
             const isBrowserPdfEngine =
                 engine === 'watermark-image' ||
                 engine === 'pdf-to-image' ||

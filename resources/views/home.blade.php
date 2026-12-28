@@ -32,8 +32,8 @@
                 </div>
                 <div class="spec-cell">
                     <span class="spec-k">FORMAT GAMBAR</span>
-                    <strong class="spec-v">6</strong>
-                    <small>JPG · PNG · WebP · AVIF · GIF · BMP</small>
+                    <strong class="spec-v">{{ ($staticMode ?? false) ? '4' : '6' }}</strong>
+                    <small>{{ ($staticMode ?? false) ? 'JPG · PNG · WebP · BMP' : 'JPG · PNG · WebP · AVIF · GIF · BMP' }}</small>
                 </div>
                 <div class="spec-cell spec-cell-wide">
                     <span class="spec-k">PRIVASI &amp; KEAMANAN</span>

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'webconvert-shell-v2';
+const CACHE_NAME = 'webconvert-shell-v3';
 const STATIC_ASSETS = [
     '/css/converter.css',
     '/js/theme-init.js',
