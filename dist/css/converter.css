@@ -70,10 +70,14 @@
 html {
     scroll-behavior: smooth;
     background: var(--bg);
+    overflow-x: clip;
+    max-width: 100%;
 }
 
 body {
     margin: 0;
+    width: 100%;
+    max-width: 100%;
     min-height: 100vh;
     display: flex;
     flex-direction: column;
@@ -84,7 +88,7 @@ body {
     line-height: 1.55;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    overflow-x: hidden;
+    overflow-x: clip;
 }
 
 a {
@@ -157,6 +161,7 @@ select {
     position: sticky;
     top: 0;
     z-index: 50;
+    width: 100%;
     background: color-mix(in srgb, var(--bg) 86%, transparent);
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
@@ -169,6 +174,7 @@ select {
     align-items: center;
     justify-content: space-between;
     gap: 20px;
+    min-width: 0;
 }
 
 .brand {
@@ -253,6 +259,8 @@ select {
     display: flex;
     align-items: center;
     gap: 10px;
+    flex-shrink: 0;
+    min-width: 0;
 }
 
 .status-chip {
@@ -285,6 +293,8 @@ select {
     font-size: 0.7rem;
     font-weight: 600;
     letter-spacing: 0.07em;
+    white-space: nowrap;
+    flex-shrink: 0;
     cursor: pointer;
     transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
 }
@@ -419,7 +429,9 @@ select {
 }
 
 .cmd-search {
-    flex: 1 1 340px;
+    flex: 1 1 260px;
+    min-width: 0;
+    max-width: 100%;
     display: flex;
     align-items: center;
     gap: 12px;
@@ -444,6 +456,8 @@ select {
 
 .cmd-input {
     flex: 1;
+    min-width: 0;
+    width: 100%;
     border: none;
     background: transparent;
     color: var(--ink);
@@ -1734,6 +1748,11 @@ kbd {
     color: var(--ink);
 }
 
+.cmd-trigger-icon {
+    display: none;
+    flex-shrink: 0;
+}
+
 .cmd-trigger-slash {
     color: var(--accent);
     font-weight: 700;
@@ -1748,6 +1767,8 @@ kbd {
     font-size: 0.7rem;
     font-weight: 700;
     letter-spacing: 0.06em;
+    white-space: nowrap;
+    flex-shrink: 0;
     cursor: pointer;
     transition: background-color 0.15s ease;
 }
@@ -3136,8 +3157,9 @@ kbd {
 @media (max-width: 1024px) {
     .hero-grid,
     .process-grid,
-    .studio-split {
-        grid-template-columns: 1fr;
+    .studio-split,
+    .studio-split-wide {
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .matrix-grid,
@@ -3146,7 +3168,7 @@ kbd {
     }
 
     .colophon-grid {
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
 
@@ -3155,16 +3177,72 @@ kbd {
         padding: 0 16px;
     }
 
+    .topbar-inner {
+        height: 56px;
+        gap: 8px;
+    }
+
+    .brand {
+        gap: 7px;
+    }
+
+    .brand-glyph {
+        width: 20px;
+        height: 20px;
+    }
+
+    .brand-wordmark {
+        font-size: 0.86rem;
+        letter-spacing: 0.05em;
+    }
+
+    .topbar-meta {
+        gap: 6px;
+    }
+
+    .cmd-trigger,
+    .install-btn,
+    .mode-switch {
+        padding: 6px 8px;
+        font-size: 0.65rem;
+        letter-spacing: 0.04em;
+        white-space: nowrap;
+    }
+
+    .cmd-trigger {
+        gap: 5px;
+    }
+
+    .install-app-suffix {
+        display: none;
+    }
+
     .nav-menu,
     .status-chip {
         display: none;
+    }
+
+    .hero-band {
+        padding: 36px 0 24px;
+    }
+
+    .filter-tab {
+        height: 40px;
+        padding: 0 12px;
+        font-size: 0.8rem;
     }
 
     .matrix-grid,
     .matrix-4,
     .process-steps,
     .colophon-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .tool-header-grid {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 16px;
     }
 
     .tool-header-main {
@@ -3172,7 +3250,47 @@ kbd {
         align-items: flex-start;
     }
 
+    .tool-specs-mini {
+        width: 100%;
+    }
+
+    .studio-canvas,
+    .studio-console {
+        min-width: 0;
+        padding: 16px;
+    }
+
+    .studio-bar,
+    .img-studio-bar,
+    .sign-pager-bar {
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
     .drafting-mat {
-        padding: 48px 18px;
+        padding: 44px 18px;
+    }
+}
+
+@media (max-width: 440px) {
+    .frame {
+        padding: 0 14px;
+    }
+
+    .brand-wordmark {
+        font-size: 0.8rem;
+    }
+
+    .cmd-trigger-slash,
+    .cmd-trigger-label {
+        display: none;
+    }
+
+    .cmd-trigger-icon {
+        display: inline-block;
+    }
+
+    .cmd-trigger {
+        padding: 6px 8px;
     }
 }

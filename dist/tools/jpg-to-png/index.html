@@ -50,11 +50,15 @@
 
             <div class="topbar-meta">
                 <button type="button" class="cmd-trigger" id="open-cmd-palette" aria-label="Buka pencarian cepat (Ctrl+K)" title="Lompat cepat antar tool (Ctrl+K)">
+                    <svg class="cmd-trigger-icon" viewBox="0 0 16 16" fill="none" width="13" height="13" aria-hidden="true">
+                        <circle cx="7" cy="7" r="4.8" stroke="currentColor" stroke-width="1.6"/>
+                        <path d="M10.7 10.7L14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"/>
+                    </svg>
                     <span class="cmd-trigger-slash">/</span>
-                    <span>CARI</span>
+                    <span class="cmd-trigger-label">CARI</span>
                     <kbd>Ctrl K</kbd>
                 </button>
-                <button type="button" class="install-btn" id="pwa-install-btn" hidden>INSTALL APP</button>
+                <button type="button" class="install-btn" id="pwa-install-btn" hidden>INSTALL<span class="install-app-suffix"> APP</span></button>
                 <span class="status-chip" title="Privasi terjaga — berkas tidak disimpan permanen">
                     <span class="status-led" aria-hidden="true"></span>
                     <span>PRIVASI AMAN</span>
